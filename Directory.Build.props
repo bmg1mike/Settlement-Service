@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS8618;CS1591</NoWarn>
+    <PayHub>PayHub</PayHub>
+    <Authors>Your Name</Authors>
+    <Product>PayHub.Reconciler</Product>
+    <Description>A microservice following Clean Architecture principles</Description>
+    <Copyright>Copyright © PayHub 2024-2025</Copyright>
+  </PropertyGroup>
+</Project>

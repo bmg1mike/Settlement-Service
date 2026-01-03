@@ -1,0 +1,11 @@
+TransactionId,Amount,Currency,TransactionDate,CustomerReference,Description,TransactionType
+TXN001,15000.50,NGN,2025-12-23 08:30:15,CUST001,Payment for services rendered,Credit
+TXN002,25000.00,NGN,2025-12-23 09:15:22,CUST002,Transfer to merchant account,Debit
+TXN003,8500.75,NGN,2025-12-23 09:45:30,CUST003,Bill payment - electricity,Debit
+TXN004,50000.00,NGN,2025-12-23 10:20:18,CUST004,Salary deposit,Credit
+TXN005,12300.00,NGN,2025-12-23 11:05:45,CUST005,POS withdrawal,Debit
+TXN006,75000.00,NGN,2025-12-23 12:30:00,CUST006,Loan disbursement,Credit
+TXN007,3500.00,NGN,2025-12-23 13:15:33,CUST007,Airtime purchase,Debit
+TXN008,100000.00,NGN,2025-12-23 14:00:12,CUST008,Business deposit,Credit
+TXN009,45000.00,NGN,2025-12-23 15:30:25,CUST009,Online purchase,Debit
+TXN010,20000.50,NGN,2025-12-23 16:45:40,CUST010,Refund processing,Credit

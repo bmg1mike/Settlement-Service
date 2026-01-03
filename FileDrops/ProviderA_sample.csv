@@ -1,0 +1,6 @@
+TransactionId,Amount,Currency,TransactionDate,CustomerReference,Description
+TXN001,1500.50,USD,2025-12-21T10:30:00Z,CUST001,Payment for Invoice #12345
+TXN002,2750.75,USD,2025-12-21T11:45:00Z,CUST002,Subscription renewal
+TXN003,500.00,EUR,2025-12-21T12:00:00Z,CUST003,Product purchase
+TXN004,1200.25,GBP,2025-12-21T13:15:00Z,CUST004,Service fee
+TXN005,3500.00,USD,2025-12-21T14:30:00Z,CUST005,Bulk order payment
