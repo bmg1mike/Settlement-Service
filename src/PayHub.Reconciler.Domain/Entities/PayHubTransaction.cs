@@ -6,14 +6,84 @@ namespace PayHub.Reconciler.Domain.Entities;
 public class PayHubTransaction : BaseEntity
 {
     /// <summary>
-    /// Unique transaction identifier
+    /// Transaction Timestamp
     /// </summary>
-    public string TransactionId { get; private set; } = string.Empty;
+    public DateTime TransactionTimestamp { get; private set; }
 
     /// <summary>
-    /// Transaction amount
+    /// PayHub reference
     /// </summary>
-    public decimal Amount { get; private set; }
+    public string PayHubReference { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Switch name (e.g., NIBSS, eTranzact, Interswitch, moniepoint)
+    /// </summary>
+    public string SwitchName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Switch reference
+    /// </summary>
+    public string? SwitchReference { get; private set; }
+
+    /// <summary>
+    /// Channel
+    /// </summary>
+    public string? Channel { get; private set; }
+
+    /// <summary>
+    /// Sender name
+    /// </summary>
+    public string? SenderName { get; private set; }
+
+    /// <summary>
+    /// Sender account
+    /// </summary>
+    public string? SenderAccount { get; private set; }
+
+    /// <summary>
+    /// Sender Institution
+    /// </summary>
+    public string? SenderInstitution { get; private set; }
+
+    /// <summary>
+    /// Beneficiary account
+    /// </summary>
+    public string? BeneficiaryAccount { get; private set; }
+
+    /// <summary>
+    /// Beneficiary institution
+    /// </summary>
+    public string? BeneficiaryInstitution { get; private set; }
+
+    /// <summary>
+    /// PayHub status
+    /// </summary>
+    public string PayHubStatus { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Switch response code
+    /// </summary>
+    public string? SwitchResponseCode { get; private set; }
+
+    /// <summary>
+    /// Transaction datetime
+    /// </summary>
+    public DateTime TransactionDatetime { get; private set; }
+
+    /// <summary>
+    /// Reversed flag (yes/no)
+    /// </summary>
+    public bool IsReversed { get; private set; }
+
+    /// <summary>
+    /// Reversal status
+    /// </summary>
+    public string? ReversalStatus { get; private set; }
+
+    /// <summary>
+    /// Reversal datetime
+    /// </summary>
+    public DateTime? ReversalDatetime { get; private set; }
 
     /// <summary>
     /// Currency code (e.g., NGN, USD)
@@ -21,34 +91,59 @@ public class PayHubTransaction : BaseEntity
     public string Currency { get; private set; } = string.Empty;
 
     /// <summary>
-    /// Date and time when the transaction occurred
+    /// Total Debit
     /// </summary>
-    public DateTime TransactionDate { get; private set; }
+    public decimal TotalDebit { get; private set; }
 
     /// <summary>
-    /// Customer reference or identifier
+    /// Principal Amount
     /// </summary>
-    public string CustomerReference { get; private set; } = string.Empty;
+    public decimal PrincipalAmount { get; private set; }
 
     /// <summary>
-    /// Transaction description
+    /// Transaction Fee
     /// </summary>
-    public string? Description { get; private set; }
+    public decimal TransactionFee { get; private set; }
 
     /// <summary>
-    /// Type of transaction (Credit, Debit, etc.)
+    /// VAT
     /// </summary>
-    public string TransactionType { get; private set; } = string.Empty;
+    public decimal VAT { get; private set; }
 
     /// <summary>
-    /// Provider name (NIBSS, Interswitch, moniepoint, eTranzact)
+    /// Other levy 1 EMT
     /// </summary>
-    public string ProviderName { get; private set; } = string.Empty;
+    public decimal OtherLevy1EMT { get; private set; }
 
     /// <summary>
-    /// Status of the transaction
+    /// Other levy 2
     /// </summary>
-    public string Status { get; private set; }
+    public decimal OtherLevy2 { get; private set; }
+
+    /// <summary>
+    /// Session ID
+    /// </summary>
+    public string? SessionId { get; private set; }
+
+    /// <summary>
+    /// Switch response code narration
+    /// </summary>
+    public string? SwitchResponseCodeNarration { get; private set; }
+
+    /// <summary>
+    /// Senders BVN
+    /// </summary>
+    public string? SendersBVN { get; private set; }
+
+    /// <summary>
+    /// Customer ID
+    /// </summary>
+    public string? CustomerId { get; private set; }
+
+    /// <summary>
+    /// Branch Code
+    /// </summary>
+    public string? BranchCode { get; private set; }
 
     /// <summary>
     /// Whether the transaction has been reconciled with provider data
@@ -61,6 +156,46 @@ public class PayHubTransaction : BaseEntity
     public string? ReconciliationDescription { get; private set; }
 
     /// <summary>
+    /// Reconciliation session ID that reconciled this transaction
+    /// </summary>
+    public Guid? ReconciliationSessionId { get; private set; }
+
+    /// <summary>
+    /// Settlement file that this transaction was matched against
+    /// </summary>
+    public string? SettlementFileName { get; private set; }
+
+    /// <summary>
+    /// Whether transaction was auto-reversed
+    /// </summary>
+    public bool IsAutoReversed { get; private set; }
+
+    /// <summary>
+    /// Auto-reversal datetime (must be within 10 minutes per requirements)
+    /// </summary>
+    public DateTime? AutoReversalDateTime { get; private set; }
+
+    /// <summary>
+    /// Whether GL entry exists for this transaction
+    /// </summary>
+    public bool GLEntryExists { get; private set; }
+
+    /// <summary>
+    /// GL validation status
+    /// </summary>
+    public string? GLValidationStatus { get; private set; }
+
+    /// <summary>
+    /// Last reconciliation attempt datetime
+    /// </summary>
+    public DateTime? LastReconciliationAttempt { get; private set; }
+
+    /// <summary>
+    /// Number of reconciliation attempts
+    /// </summary>
+    public int ReconciliationAttemptCount { get; private set; }
+
+    /// <summary>
     /// File processing record that imported this transaction
     /// </summary>
     public Guid? FileProcessingRecordId { get; private set; }
@@ -71,6 +206,11 @@ public class PayHubTransaction : BaseEntity
     public FileProcessingRecord? FileProcessingRecord { get; private set; }
 
     /// <summary>
+    /// Navigation property to reconciliation session
+    /// </summary>
+    public ReconciliationSession? ReconciliationSession { get; private set; }
+
+    /// <summary>
     /// Private constructor for EF Core
     /// </summary>
     private PayHubTransaction() { }
@@ -79,25 +219,44 @@ public class PayHubTransaction : BaseEntity
     /// Creates a new PayHub transaction
     /// </summary>
     public static PayHubTransaction Create(
-        string transactionId,
-        decimal amount,
+        string payHubReference,
+        string switchName,
+        DateTime transactionTimestamp,
+        DateTime transactionDatetime,
         string currency,
-        DateTime transactionDate,
-        string customerReference,
-        string? description,
-        string transactionType,
-        string providerName,
-        Guid? fileProcessingRecordId = null,
-        TransactionStatus status = TransactionStatus.Pending)
+        decimal totalDebit,
+        decimal principalAmount,
+        string payHubStatus,
+        string? switchReference = null,
+        string? channel = null,
+        string? senderName = null,
+        string? senderAccount = null,
+        string? senderInstitution = null,
+        string? beneficiaryAccount = null,
+        string? beneficiaryInstitution = null,
+        string? switchResponseCode = null,
+        bool isReversed = false,
+        string? reversalStatus = null,
+        DateTime? reversalDatetime = null,
+        decimal transactionFee = 0,
+        decimal vat = 0,
+        decimal otherLevy1EMT = 0,
+        decimal otherLevy2 = 0,
+        string? sessionId = null,
+        string? switchResponseCodeNarration = null,
+        string? sendersBVN = null,
+        string? customerId = null,
+        string? branchCode = null,
+        Guid? fileProcessingRecordId = null)
     {
-        if (string.IsNullOrWhiteSpace(transactionId))
+        if (string.IsNullOrWhiteSpace(payHubReference))
         {
-            throw new ArgumentException("Transaction ID cannot be empty", nameof(transactionId));
+            throw new ArgumentException("PayHub reference cannot be empty", nameof(payHubReference));
         }
 
-        if (amount < 0)
+        if (string.IsNullOrWhiteSpace(switchName))
         {
-            throw new ArgumentException("Amount cannot be negative", nameof(amount));
+            throw new ArgumentException("Switch name cannot be empty", nameof(switchName));
         }
 
         if (string.IsNullOrWhiteSpace(currency))
@@ -105,80 +264,87 @@ public class PayHubTransaction : BaseEntity
             throw new ArgumentException("Currency cannot be empty", nameof(currency));
         }
 
-        if (string.IsNullOrWhiteSpace(customerReference))
+        if (string.IsNullOrWhiteSpace(payHubStatus))
         {
-            throw new ArgumentException("Customer reference cannot be empty", nameof(customerReference));
-        }
-
-        if (string.IsNullOrWhiteSpace(transactionType))
-        {
-            throw new ArgumentException("Transaction type cannot be empty", nameof(transactionType));
-        }
-
-        if (string.IsNullOrWhiteSpace(providerName))
-        {
-            throw new ArgumentException("Provider name cannot be empty", nameof(providerName));
+            throw new ArgumentException("PayHub status cannot be empty", nameof(payHubStatus));
         }
 
         return new PayHubTransaction
         {
             Id = Guid.NewGuid(),
-            TransactionId = transactionId,
-            Amount = amount,
+            PayHubReference = payHubReference,
+            SwitchName = switchName,
+            TransactionTimestamp = transactionTimestamp,
+            TransactionDatetime = transactionDatetime,
             Currency = currency.ToUpper(),
-            TransactionDate = transactionDate,
-            CustomerReference = customerReference,
-            Description = description,
-            TransactionType = transactionType,
-            ProviderName = providerName,
-            Status = status.ToString(),
+            TotalDebit = totalDebit,
+            PrincipalAmount = principalAmount,
+            PayHubStatus = payHubStatus,
+            SwitchReference = switchReference,
+            Channel = channel,
+            SenderName = senderName,
+            SenderAccount = senderAccount,
+            SenderInstitution = senderInstitution,
+            BeneficiaryAccount = beneficiaryAccount,
+            BeneficiaryInstitution = beneficiaryInstitution,
+            SwitchResponseCode = switchResponseCode,
+            IsReversed = isReversed,
+            ReversalStatus = reversalStatus,
+            ReversalDatetime = reversalDatetime,
+            TransactionFee = transactionFee,
+            VAT = vat,
+            OtherLevy1EMT = otherLevy1EMT,
+            OtherLevy2 = otherLevy2,
+            SessionId = sessionId,
+            SwitchResponseCodeNarration = switchResponseCodeNarration,
+            SendersBVN = sendersBVN,
+            CustomerId = customerId,
+            BranchCode = branchCode,
             FileProcessingRecordId = fileProcessingRecordId
         };
     }
 
     /// <summary>
-    /// Updates the transaction status
+    /// Updates the PayHub status
     /// </summary>
-    public void UpdateStatus(TransactionStatus status)
+    public void UpdatePayHubStatus(string status)
     {
-        Status = status.ToString();
+        PayHubStatus = status;
         DateModified = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
-    /// Updates the description
+    /// Updates the switch response
     /// </summary>
-    public void UpdateDescription(string? description)
+    public void UpdateSwitchResponse(string? responseCode, string? narration)
     {
-        Description = description;
+        SwitchResponseCode = responseCode;
+        SwitchResponseCodeNarration = narration;
         DateModified = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
-    /// Marks the transaction as processed
+    /// Marks the transaction as reversed
     /// </summary>
-    public void MarkAsProcessed()
+    public void MarkAsReversed(string reversalStatus, DateTime reversalDatetime)
     {
-        Status = TransactionStatus.Processed.ToString();
-        DateModified = DateTimeOffset.UtcNow;
-    }
-
-    /// <summary>
-    /// Marks the transaction as failed
-    /// </summary>
-    public void MarkAsFailed()
-    {
-        Status = TransactionStatus.Failed.ToString();
+        IsReversed = true;
+        ReversalStatus = reversalStatus;
+        ReversalDatetime = reversalDatetime;
         DateModified = DateTimeOffset.UtcNow;
     }
 
     /// <summary>
     /// Marks the transaction as reconciled
     /// </summary>
-    public void MarkAsReconciled(string? reconciliationDescription = null)
+    public void MarkAsReconciled(string? reconciliationDescription = null, Guid? sessionId = null, string? settlementFileName = null)
     {
         IsReconciled = true;
         ReconciliationDescription = reconciliationDescription;
+        ReconciliationSessionId = sessionId;
+        SettlementFileName = settlementFileName;
+        LastReconciliationAttempt = DateTime.UtcNow;
+        ReconciliationAttemptCount++;
         DateModified = DateTimeOffset.UtcNow;
     }
 
@@ -189,6 +355,47 @@ public class PayHubTransaction : BaseEntity
     {
         IsReconciled = false;
         ReconciliationDescription = reconciliationDescription;
+        LastReconciliationAttempt = DateTime.UtcNow;
+        ReconciliationAttemptCount++;
+        DateModified = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Records auto-reversal (must be within 10 minutes per requirements)
+    /// </summary>
+    public void RecordAutoReversal()
+    {
+        IsAutoReversed = true;
+        AutoReversalDateTime = DateTime.UtcNow;
+
+        // Verify it's within 10 minutes of failure
+        var timeSinceTransaction = DateTime.UtcNow - TransactionDatetime;
+        if (timeSinceTransaction.TotalMinutes > 10)
+        {
+            // Log warning - this should trigger an exception
+            ReconciliationDescription = $"LATE REVERSAL: Auto-reversed {timeSinceTransaction.TotalMinutes:F2} minutes after failure (exceeds 10 minute requirement)";
+        }
+
+        DateModified = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Updates GL validation status
+    /// </summary>
+    public void UpdateGLValidation(bool entryExists, string validationStatus)
+    {
+        GLEntryExists = entryExists;
+        GLValidationStatus = validationStatus;
+        DateModified = DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>
+    /// Links transaction to reconciliation session
+    /// </summary>
+    public void LinkToReconciliationSession(Guid sessionId, string settlementFileName)
+    {
+        ReconciliationSessionId = sessionId;
+        SettlementFileName = settlementFileName;
         DateModified = DateTimeOffset.UtcNow;
     }
 }

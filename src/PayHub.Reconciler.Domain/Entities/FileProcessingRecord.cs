@@ -12,16 +12,20 @@ public class FileProcessingRecord : BaseEntity
         string filePath,
         string providerName,
         long fileSizeBytes,
+        string fileHash,
         string? processedBy = null) : base()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName, nameof(fileName));
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath, nameof(filePath));
         ArgumentException.ThrowIfNullOrWhiteSpace(providerName, nameof(providerName));
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileHash, nameof(fileHash));
 
         FileName = fileName;
         FilePath = filePath;
         ProviderName = providerName;
         FileSizeBytes = fileSizeBytes;
+        FileHash = fileHash;
+        IdempotencyKey = $"{providerName}_{fileName}_{fileHash}";
         Status = FileProcessingStatus.Pending;
         ReceivedDate = DateTimeOffset.UtcNow;
         CreatedBy = processedBy;
@@ -32,6 +36,17 @@ public class FileProcessingRecord : BaseEntity
     public string FilePath { get; private set; } = string.Empty;
     public string ProviderName { get; private set; } = string.Empty;
     public long FileSizeBytes { get; private set; }
+
+    /// <summary>
+    /// SHA256 hash of file content for deduplication
+    /// </summary>
+    public string FileHash { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Unique idempotency key for this file processing
+    /// </summary>
+    public string IdempotencyKey { get; private set; } = string.Empty;
+
     public FileProcessingStatus Status { get; private set; }
     public DateTimeOffset ReceivedDate { get; private set; }
     public DateTimeOffset? ProcessingStartedDate { get; private set; }

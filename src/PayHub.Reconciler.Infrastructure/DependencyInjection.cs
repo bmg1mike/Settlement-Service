@@ -4,6 +4,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using PayHub.Reconciler.Infrastructure.Persistence;
 using PayHub.Reconciler.Infrastructure.Repositories;
 using PayHub.Reconciler.Infrastructure.Services;
+using PayHub.Reconciler.Infrastructure.Services.Reconciliation;
 using PayHub.Reconciler.Infrastructure.Caching;
 using PayHub.Reconciler.Domain.Interfaces;
 using PayHub.Reconciler.Infrastructure.Configuration;
@@ -61,6 +62,9 @@ public static class DependencyInjection
         services.AddScoped<IFileProcessingRepository, FileProcessingRepository>();
         services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
         services.AddScoped<IPayHubTransactionRepository, PayHubTransactionRepository>();
+        services.AddScoped<IReconciliationSessionRepository, ReconciliationSessionRepository>();
+        services.AddScoped<IReversalRequestRepository, ReversalRequestRepository>();
+        services.AddScoped<IReconciliationExceptionRepository, ReconciliationExceptionRepository>();
 
         // Register NIBSS File Parser
         services.AddScoped<NibssFileParser>();
@@ -70,6 +74,17 @@ public static class DependencyInjection
 
         // Register File Processor Service
         services.AddScoped<IFileProcessorService, FileProcessorService>();
+
+        // Register provider-specific reconciliation services
+        services.AddScoped<INibssReconciliationService, NibssReconciliationService>();
+        services.AddScoped<IETranzactReconciliationService, ETranzactReconciliationService>();
+
+        // Register reconciliation orchestrator
+        services.AddScoped<PerSessionReconciliationService>();
+
+        // Register mappers
+        services.AddScoped<NibssSettlementMapper>();
+        services.AddScoped<IncomingTransferMapper>();
 
         // Register Caching Service
         services.Configure<ValkeyOptions>(configuration.GetSection("Valkey"));

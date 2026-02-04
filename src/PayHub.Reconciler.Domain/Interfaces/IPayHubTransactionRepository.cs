@@ -28,6 +28,11 @@ public interface IPayHubTransactionRepository
     Task<PayHubTransaction?> GetByTransactionIdAsync(string transactionId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Gets a transaction by its PayHub reference
+    /// </summary>
+    Task<PayHubTransaction?> GetByPayHubReferenceAsync(string payHubReference, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets transactions by provider name
     /// </summary>
     Task<IEnumerable<PayHubTransaction>> GetByProviderAsync(string providerName, CancellationToken cancellationToken = default);

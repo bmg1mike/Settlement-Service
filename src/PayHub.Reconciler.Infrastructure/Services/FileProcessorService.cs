@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using PayHub.Reconciler.Application.Dtos;
 using PayHub.Reconciler.Application.Interfaces;
+using PayHub.Reconciler.Application.Services;
 using PayHub.Reconciler.Domain.Common;
 using PayHub.Reconciler.Infrastructure.Configuration;
 
@@ -21,6 +22,7 @@ public class FileProcessorService : IFileProcessorService
     private readonly ETranzactFileParser _etranzactParser;
     private readonly IMessageProducer<string, NibssTransactionDto> _nibssKafkaProducer;
     private readonly IMessageProducer<string, ETranzactTransactionDto> _etranzactKafkaProducer;
+    private readonly PerSessionReconciliationService _reconciliationService;
     private const string NibssKafkaTopic = "nibss-transactions";
     private const string ETranzactKafkaTopic = "etranzact-transactions";
 
@@ -32,7 +34,8 @@ public class FileProcessorService : IFileProcessorService
         NibssFileParser nibssParser,
         ETranzactFileParser etranzactParser,
         IMessageProducer<string, NibssTransactionDto> nibssKafkaProducer,
-        IMessageProducer<string, ETranzactTransactionDto> etranzactKafkaProducer)
+        IMessageProducer<string, ETranzactTransactionDto> etranzactKafkaProducer,
+        PerSessionReconciliationService reconciliationService)
     {
         _fileProcessingRepository = fileProcessingRepository;
         _reconciliationRepository = reconciliationRepository;
@@ -42,6 +45,7 @@ public class FileProcessorService : IFileProcessorService
         _etranzactParser = etranzactParser;
         _nibssKafkaProducer = nibssKafkaProducer;
         _etranzactKafkaProducer = etranzactKafkaProducer;
+        _reconciliationService = reconciliationService;
     }
 
     public async Task<Result<FileProcessingRecord>> ProcessFileAsync(
@@ -56,7 +60,22 @@ public class FileProcessorService : IFileProcessorService
         {
             _logger.LogInformation("Starting to process file: {FileName} from provider: {Provider}", fileName, providerName);
 
-            // Check if file already processed
+            // Calculate file hash for idempotency
+            var fileHash = await FileHashHelper.CalculateFileHashAsync(filePath, cancellationToken);
+
+            // Check if file already processed by hash (content-based deduplication)
+            var existingRecordByHash = await _fileProcessingRepository.GetByFileHashAsync(fileHash, cancellationToken);
+            if (existingRecordByHash != null && existingRecordByHash.Status == FileProcessingStatus.Completed)
+            {
+                _logger.LogWarning(
+                    "File {FileName} has already been processed (identical content). Hash: {FileHash}, Original: {OriginalFileName}",
+                    fileName,
+                    fileHash,
+                    existingRecordByHash.FileName);
+                return Result<FileProcessingRecord>.Failure($"File {fileName} has already been processed (duplicate content detected)");
+            }
+
+            // Check if file already processed by filename (fallback check)
             var existingRecord = await _fileProcessingRepository.GetByFileNameAsync(fileName, cancellationToken);
             if (existingRecord != null && existingRecord.Status == FileProcessingStatus.Completed)
             {
@@ -70,6 +89,7 @@ public class FileProcessorService : IFileProcessorService
                 filePath,
                 providerName,
                 fileInfo.Length,
+                fileHash,
                 "FileWatcherService");
 
             if (existingRecord == null)
@@ -379,6 +399,25 @@ public class FileProcessorService : IFileProcessorService
                 transactions.Count,
                 NibssKafkaTopic);
 
+            // Trigger per-session reconciliation for NIBSS settlement file
+            try
+            {
+                _logger.LogInformation("Triggering per-session reconciliation for NIBSS file: {FilePath}", filePath);
+                var session = await _reconciliationService.ReconcileNibssSessionAsync(filePath, null, cancellationToken);
+
+                _logger.LogInformation(
+                    "NIBSS Reconciliation completed - Session: {SessionId}, Matched: {Matched}, Mismatched: {Mismatched}, Reversals: {Reversals}",
+                    session.SessionId,
+                    session.TotalTransactionsMatched,
+                    session.TotalTransactionsMismatched,
+                    session.TotalAutoReversals);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during NIBSS reconciliation for file: {FilePath}. Transaction processing succeeded but reconciliation failed.", filePath);
+                // Don't throw - file processing succeeded even if reconciliation failed
+            }
+
             return successCount;
         }
         catch (Exception ex)
@@ -428,6 +467,25 @@ public class FileProcessorService : IFileProcessorService
                 successCount,
                 transactions.Count,
                 ETranzactKafkaTopic);
+
+            // Trigger per-session reconciliation for eTranzact settlement file
+            try
+            {
+                _logger.LogInformation("Triggering per-session reconciliation for eTranzact file: {FilePath}", filePath);
+                var session = await _reconciliationService.ReconcileETranzactSessionAsync(filePath, null, cancellationToken);
+
+                _logger.LogInformation(
+                    "eTranzact Reconciliation completed - Session: {SessionId}, Matched: {Matched}, Mismatched: {Mismatched}, Reversals: {Reversals}",
+                    session.SessionId,
+                    session.TotalTransactionsMatched,
+                    session.TotalTransactionsMismatched,
+                    session.TotalAutoReversals);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error during eTranzact reconciliation for file: {FilePath}. Transaction processing succeeded but reconciliation failed.", filePath);
+                // Don't throw - file processing succeeded even if reconciliation failed
+            }
 
             return successCount;
         }

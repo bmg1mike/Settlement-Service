@@ -9,6 +9,8 @@ public interface IFileProcessingRepository
 {
     Task<FileProcessingRecord?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<FileProcessingRecord?> GetByFileNameAsync(string fileName, CancellationToken cancellationToken = default);
+    Task<FileProcessingRecord?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default);
+    Task<FileProcessingRecord?> GetByFileHashAsync(string fileHash, CancellationToken cancellationToken = default);
     Task<IEnumerable<FileProcessingRecord>> GetAllAsync(CancellationToken cancellationToken = default);
     Task<IEnumerable<FileProcessingRecord>> GetByStatusAsync(FileProcessingStatus status, CancellationToken cancellationToken = default);
     Task<IEnumerable<FileProcessingRecord>> GetPendingRetryAsync(CancellationToken cancellationToken = default);

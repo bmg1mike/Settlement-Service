@@ -71,7 +71,7 @@ public class TransferReconciliationService
                 {
                     // Mismatch - PayHub says one thing, provider says another
                     payHubTransaction.MarkAsNotReconciled(
-                        $"NIBSS: Mismatch detected - PayHub: {payHubTransaction.Status}, Provider Response: {nibssTransaction.Response}");
+                        $"NIBSS: Mismatch detected - PayHub: {payHubTransaction.PayHubStatus}, Provider Response: {nibssTransaction.Response}");
 
                     _logger.LogError(
                         "Reconciliation mismatch for NIBSS transaction: SessionId={SessionId} - PayHub successful={PayHubStatus}, Provider successful={ProviderResponse}",
@@ -84,23 +84,8 @@ public class TransferReconciliationService
             }
             else
             {
-                // PayHub transaction doesn't exist - create placeholder
-                var newTransaction = PayHubTransaction.Create(
-                    transactionId: nibssTransaction.SessionId,
-                    amount: nibssTransaction.Amount,
-                    currency: "NGN",
-                    transactionDate: nibssTransaction.TransactionTime,
-                    customerReference: nibssTransaction.DestinationAccountNo,
-                    description: $"Provider transaction - {nibssTransaction.Narration}",
-                    transactionType: nibssTransaction.TransactionType,
-                    providerName: "NIBSS",
-                    status: TransactionStatus.ProviderOnly
-                );
-
-                await _payHubTransactionRepository.CreateAsync(newTransaction, cancellationToken);
-
                 _logger.LogWarning(
-                    "NIBSS transaction arrived before PayHub record: SessionId={SessionId}",
+                    "NIBSS transaction arrived before PayHub record: SessionId={SessionId}. This should be handled by settlement file processing.",
                     nibssTransaction.SessionId);
             }
         }
@@ -128,7 +113,7 @@ public class TransferReconciliationService
                 etranzactTransaction.TransAmount);
 
             // Find PayHub transaction by TransactionId
-            var payHubTransaction = await _payHubTransactionRepository.GetByTransactionIdAsync(
+            var payHubTransaction = await _payHubTransactionRepository.GetByPayHubReferenceAsync(
                 etranzactTransaction.EtranzactReference,
                 cancellationToken);
 
@@ -162,7 +147,7 @@ public class TransferReconciliationService
                 {
                     // Mismatch - PayHub says one thing, provider says another
                     payHubTransaction.MarkAsNotReconciled(
-                        $"eTranzact: Mismatch detected - PayHub: {payHubTransaction.Status}, Provider: {etranzactTransaction.TransDescr}");
+                        $"eTranzact: Mismatch detected - PayHub: {payHubTransaction.PayHubStatus}, Provider: {etranzactTransaction.TransDescr}");
 
                     _logger.LogError(
                         "Reconciliation mismatch for eTranzact transaction: Reference={Reference} - PayHub successful={PayHubStatus}, Provider data={ProviderDesc}",
@@ -175,23 +160,8 @@ public class TransferReconciliationService
             }
             else
             {
-                // PayHub transaction doesn't exist - create placeholder
-                var newTransaction = PayHubTransaction.Create(
-                    transactionId: etranzactTransaction.EtranzactReference,
-                    amount: etranzactTransaction.TransAmount,
-                    currency: "NGN",
-                    transactionDate: etranzactTransaction.TransDate,
-                    customerReference: etranzactTransaction.MerchantAcct,
-                    description: $"Provider transaction - {etranzactTransaction.TransDescr}",
-                    transactionType: etranzactTransaction.TransType,
-                    providerName: "eTranzact",
-                    status: TransactionStatus.ProviderOnly
-                );
-
-                await _payHubTransactionRepository.CreateAsync(newTransaction, cancellationToken);
-
                 _logger.LogWarning(
-                    "eTranzact transaction arrived before PayHub record: Reference={Reference}",
+                    "eTranzact transaction arrived before PayHub record: Reference={Reference}. This should be handled by settlement file processing.",
                     etranzactTransaction.EtranzactReference);
             }
         }
@@ -214,8 +184,8 @@ public class TransferReconciliationService
         try
         {
             _logger.LogInformation(
-                "PayHub transaction reconciliation will be handled when provider data arrives: {TransactionId}",
-                payHubTransaction.TransactionId);
+                "PayHub transaction reconciliation will be handled when provider data arrives: {PayHubReference}",
+                payHubTransaction.PayHubReference);
 
             // Reconciliation happens when provider data arrives and is matched
             // This method exists for future enhancements if needed
@@ -223,8 +193,8 @@ public class TransferReconciliationService
         catch (Exception ex)
         {
             _logger.LogError(ex,
-                "Error in PayHub transaction reconciliation: {TransactionId}",
-                payHubTransaction.TransactionId);
+                "Error in PayHub transaction reconciliation: {PayHubReference}",
+                payHubTransaction.PayHubReference);
             throw;
         }
     }
@@ -240,11 +210,12 @@ public class TransferReconciliationService
             TransactionStatus.Reconciled.ToString()
         };
 
-        return successStatuses.Contains(transaction.Status, StringComparer.OrdinalIgnoreCase);
+        return successStatuses.Contains(transaction.PayHubStatus, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
     /// Determines if a NIBSS response indicates success
+    /// Only "Approved" or "Completed Successfully" are considered successful
     /// </summary>
     private bool IsNibssResponseSuccessful(string? response)
     {
@@ -253,9 +224,9 @@ public class TransferReconciliationService
             return false;
         }
 
-        // Common success response codes for NIBSS
-        var successCodes = new[] { "00", "0", "Successful", "Success", "Approved" };
-        return successCodes.Any(code => response.Contains(code, StringComparison.OrdinalIgnoreCase));
+        // NIBSS success responses: Only "Approved" or "Completed Successfully"
+        return response.Equals("Approved", StringComparison.OrdinalIgnoreCase) ||
+               response.Equals("Completed Successfully", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

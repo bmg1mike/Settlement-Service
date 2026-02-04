@@ -19,6 +19,9 @@ public class AppDbContext : DbContext
     public DbSet<FileProcessingRecord> FileProcessingRecords { get; set; } = null!;
     public DbSet<ReconciliationRecord> ReconciliationRecords { get; set; } = null!;
     public DbSet<PayHubTransaction> PayHubTransactions { get; set; } = null!;
+    public DbSet<ReconciliationSession> ReconciliationSessions { get; set; } = null!;
+    public DbSet<ReversalRequest> ReversalRequests { get; set; } = null!;
+    public DbSet<ReconciliationException> ReconciliationExceptions { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

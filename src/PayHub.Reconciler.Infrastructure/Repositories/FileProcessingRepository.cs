@@ -31,6 +31,20 @@ public class FileProcessingRepository : IFileProcessingRepository
             .FirstOrDefaultAsync(f => f.FileName == fileName, cancellationToken);
     }
 
+    public async Task<FileProcessingRecord?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        return await _context.FileProcessingRecords
+            .Where(f => !f.IsDeleted)
+            .FirstOrDefaultAsync(f => f.IdempotencyKey == idempotencyKey, cancellationToken);
+    }
+
+    public async Task<FileProcessingRecord?> GetByFileHashAsync(string fileHash, CancellationToken cancellationToken = default)
+    {
+        return await _context.FileProcessingRecords
+            .Where(f => !f.IsDeleted)
+            .FirstOrDefaultAsync(f => f.FileHash == fileHash, cancellationToken);
+    }
+
     public async Task<IEnumerable<FileProcessingRecord>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await _context.FileProcessingRecords

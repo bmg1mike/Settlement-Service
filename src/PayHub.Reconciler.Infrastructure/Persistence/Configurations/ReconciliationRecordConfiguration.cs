@@ -65,7 +65,7 @@ public class ReconciliationRecordConfiguration : IEntityTypeConfiguration<Reconc
         // Composite index for unique transaction per provider
         builder.HasIndex(r => new { r.TransactionId, r.ProviderName })
             .IsUnique()
-            .HasFilter("[IsDeleted] = 0");
+            .HasFilter("\"IsDeleted\" = false");
 
         // Global query filter for soft delete
         builder.HasQueryFilter(r => !r.IsDeleted);

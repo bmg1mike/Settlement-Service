@@ -26,7 +26,7 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         _context.PayHubTransactions.Add(transaction);
         await _context.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Created PayHub transaction: {TransactionId}", transaction.TransactionId);
+        _logger.LogInformation("Created PayHub transaction: {PayHubReference}", transaction.PayHubReference);
         return transaction;
     }
 
@@ -50,15 +50,22 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         return await _context.PayHubTransactions
             .Include(t => t.FileProcessingRecord)
-            .FirstOrDefaultAsync(t => t.TransactionId == transactionId, cancellationToken);
+            .FirstOrDefaultAsync(t => t.PayHubReference == transactionId, cancellationToken);
+    }
+
+    public async Task<PayHubTransaction?> GetByPayHubReferenceAsync(string payHubReference, CancellationToken cancellationToken = default)
+    {
+        return await _context.PayHubTransactions
+            .Include(t => t.FileProcessingRecord)
+            .FirstOrDefaultAsync(t => t.PayHubReference == payHubReference, cancellationToken);
     }
 
     public async Task<IEnumerable<PayHubTransaction>> GetByProviderAsync(string providerName, CancellationToken cancellationToken = default)
     {
         return await _context.PayHubTransactions
             .Include(t => t.FileProcessingRecord)
-            .Where(t => t.ProviderName == providerName)
-            .OrderByDescending(t => t.TransactionDate)
+            .Where(t => t.SwitchName == providerName)
+            .OrderByDescending(t => t.TransactionDatetime)
             .ToListAsync(cancellationToken);
     }
 
@@ -66,7 +73,7 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         return await _context.PayHubTransactions
             .Include(t => t.FileProcessingRecord)
-            .Where(t => t.Status == status.ToString())
+            .Where(t => t.PayHubStatus == status.ToString())
             .OrderByDescending(t => t.DateCreated)
             .ToListAsync(cancellationToken);
     }
@@ -75,8 +82,8 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         return await _context.PayHubTransactions
             .Include(t => t.FileProcessingRecord)
-            .Where(t => t.TransactionDate >= startDate && t.TransactionDate <= endDate)
-            .OrderByDescending(t => t.TransactionDate)
+            .Where(t => t.TransactionDatetime >= startDate && t.TransactionDatetime <= endDate)
+            .OrderByDescending(t => t.TransactionDatetime)
             .ToListAsync(cancellationToken);
     }
 
@@ -84,8 +91,8 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         return await _context.PayHubTransactions
             .Include(t => t.FileProcessingRecord)
-            .Where(t => t.CustomerReference == customerReference)
-            .OrderByDescending(t => t.TransactionDate)
+            .Where(t => t.BeneficiaryAccount == customerReference || t.SenderAccount == customerReference)
+            .OrderByDescending(t => t.TransactionDatetime)
             .ToListAsync(cancellationToken);
     }
 
@@ -93,7 +100,7 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         return await _context.PayHubTransactions
             .Where(t => t.FileProcessingRecordId == fileProcessingRecordId)
-            .OrderBy(t => t.TransactionDate)
+            .OrderBy(t => t.TransactionDatetime)
             .ToListAsync(cancellationToken);
     }
 
@@ -101,7 +108,7 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
     {
         _context.PayHubTransactions.Update(transaction);
         await _context.SaveChangesAsync(cancellationToken);
-        _logger.LogInformation("Updated PayHub transaction: {TransactionId}", transaction.TransactionId);
+        _logger.LogInformation("Updated PayHub transaction: {PayHubReference}", transaction.PayHubReference);
         return transaction;
     }
 
@@ -112,14 +119,14 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
         {
             transaction.Delete();
             await _context.SaveChangesAsync(cancellationToken);
-            _logger.LogInformation("Deleted PayHub transaction: {TransactionId}", transaction.TransactionId);
+            _logger.LogInformation("Deleted PayHub transaction: {PayHubReference}", transaction.PayHubReference);
         }
     }
 
     public async Task<bool> ExistsAsync(string transactionId, CancellationToken cancellationToken = default)
     {
         return await _context.PayHubTransactions
-            .AnyAsync(t => t.TransactionId == transactionId, cancellationToken);
+            .AnyAsync(t => t.PayHubReference == transactionId, cancellationToken);
     }
 
     public async Task<IEnumerable<PayHubTransaction>> SearchAsync(
@@ -136,7 +143,7 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
         // Filter by date range
         if (startDate.HasValue && endDate.HasValue)
         {
-            query = query.Where(t => t.TransactionDate >= startDate.Value && t.TransactionDate <= endDate.Value);
+            query = query.Where(t => t.TransactionDatetime >= startDate.Value && t.TransactionDatetime <= endDate.Value);
         }
 
         // Filter by amount (within 1 cent tolerance)
@@ -144,30 +151,31 @@ public class PayHubTransactionRepository : IPayHubTransactionRepository
         {
             var minAmount = amount.Value - 0.01m;
             var maxAmount = amount.Value + 0.01m;
-            query = query.Where(t => t.Amount >= minAmount && t.Amount <= maxAmount);
+            query = query.Where(t => t.TotalDebit >= minAmount && t.TotalDebit <= maxAmount);
         }
 
         // Filter by account reference (contains)
         if (!string.IsNullOrWhiteSpace(accountReference))
         {
-            query = query.Where(t => t.CustomerReference.Contains(accountReference));
+            query = query.Where(t => (t.BeneficiaryAccount != null && t.BeneficiaryAccount.Contains(accountReference)) ||
+                                     (t.SenderAccount != null && t.SenderAccount.Contains(accountReference)));
         }
 
         // Filter by statuses
         if (statuses != null && statuses.Any())
         {
             var statusStrings = statuses.Select(s => s.ToString()).ToList();
-            query = query.Where(t => statusStrings.Contains(t.Status));
+            query = query.Where(t => statusStrings.Contains(t.PayHubStatus));
         }
 
         // Exclude specific provider
         if (!string.IsNullOrWhiteSpace(excludeProviderName))
         {
-            query = query.Where(t => t.ProviderName != excludeProviderName);
+            query = query.Where(t => t.SwitchName != excludeProviderName);
         }
 
         return await query
-            .OrderByDescending(t => t.TransactionDate)
+            .OrderByDescending(t => t.TransactionDatetime)
             .ToListAsync(cancellationToken);
     }
 }
